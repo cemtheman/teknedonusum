@@ -30,3 +30,22 @@ def test_hourly_coverage_means_shore_independence():
   f=build_fleet_energy_balance({"v1":_spec()},{"v1":1},6.0,35.0,None,1,season_start=date(2026,6,1),season_end=date(2026,6,1),typical_hourly_specific_pv=_typical())
   expected=(1.0-f.annual_grid_kwh/f.daily_propulsion_kwh)*100.0
   assert f.solar_coverage_ratio == pytest.approx(expected)
+
+
+def test_detail_and_fleet_reconcile_when_season_includes_idle_days():
+  inputs = _inputs()
+  inputs.season_end = date(2026, 6, 2)
+  profile = {(6, day, hour): 0.0 for day in (1, 2) for hour in range(24)}
+  fleet = build_fleet_energy_balance(
+      {"v1": _spec()}, {"v1": 1}, 6.0, 35.0, None, inputs.operating_days,
+      season_start=inputs.season_start, season_end=inputs.season_end,
+      typical_hourly_specific_pv=profile,
+  )
+  detail = build_vessel_detail_analysis(
+      "v1", _spec(), inputs, typical_hourly_specific_pv=profile,
+  )
+  assert detail.season_grid_kwh == pytest.approx(fleet.annual_grid_kwh)
+  assert detail.new_electricity_cost_tl == pytest.approx(
+      fleet.annual_grid_kwh * inputs.elec_price
+  )
+  assert detail.net_co2_tonnes == pytest.approx(fleet.total_co2_reduction_tonnes)

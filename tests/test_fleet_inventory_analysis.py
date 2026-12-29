@@ -65,6 +65,9 @@ def _excel_bytes(
 
     buffer = BytesIO()
 
+    width = max(map(len, data))
+    data = [list(row) + [None] * (width - len(row)) for row in data]
+
     with pd.ExcelWriter(
         buffer,
         engine="openpyxl",
@@ -303,6 +306,12 @@ def test_missing_passenger_capacity_is_not_silently_guessed():
         "expected_status",
     ),
     [
+        (None, "Bilinmeyen", COOPERATIVE_UNKNOWN),
+        ("Bilinmiyor", "Dalyan", COOPERATIVE_UNKNOWN),
+        ("?", "Dalyan", COOPERATIVE_UNKNOWN),
+        ("N/A", "Dalyan", COOPERATIVE_UNKNOWN),
+        ("Kooperatif dışı", "", COOPERATIVE_NON_MEMBER),
+        ("Kooperatif üyesi", "", COOPERATIVE_MEMBER),
         (
             "Evet",
             "Dalyan Kooperatifi",
@@ -770,3 +779,16 @@ def test_loader_rejects_unrecognized_excel_format():
         match="Excel formatı tanınamadı",
     ):
         load_inventory_excel(buffer)
+
+
+def test_numeric_membership_with_empty_rows_keeps_declared_status():
+    source = _excel_bytes(
+        [["Yolcu Motoru", value] for value in [1, 0, None]],
+        headers=["Tekne Cinsi", "Kooperatif Üyeliği"],
+    )
+    vessels = load_inventory_excel(source)
+    assert [v.cooperative_status for v in vessels] == [
+        COOPERATIVE_MEMBER,
+        COOPERATIVE_NON_MEMBER,
+        COOPERATIVE_UNKNOWN,
+    ]

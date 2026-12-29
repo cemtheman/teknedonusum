@@ -210,7 +210,7 @@ def _render_cooperative_fleet_breakdown(analysis):
   st.dataframe(
       cooperative_df,
       hide_index=True,
-      use_container_width=True,
+      width="stretch",
   )
 
 
@@ -284,7 +284,7 @@ def _render_target_allocation(allocation):
   st.dataframe(
       pd.DataFrame(rows),
       hide_index=True,
-      use_container_width=True,
+      width="stretch",
   )
 
 
@@ -417,6 +417,9 @@ def render_fleet_inventory_dashboard(
       "📊 Envanter Dönüşüm Analizi"
   )
 
+  if analysis.data_quality and "mockup" in analysis.data_quality.sheet_name.casefold():
+    st.info("Sentetik tekne envanteri · Bu liste gerçek idari kayıt değildir.")
+
   total_inventory = len(
       analysis.recommendations
   )
@@ -487,12 +490,10 @@ def render_fleet_inventory_dashboard(
       allocation
   )
 
-  _render_financing(
-      allocation,
-      vessel_specs,
-      inputs,
-      fleet,
-  )
+  if fleet is not None:
+    _render_financing(allocation, vessel_specs, inputs, fleet)
+  else:
+    st.caption("Filo hesabı hazır olmadığı için finansman gösterilmiyor.")
 
   with st.expander(
       "Kooperatif bazlı filo ayrıntısı",
@@ -561,7 +562,7 @@ def render_fleet_inventory_dashboard(
     st.dataframe(
         filtered,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         height=430,
         column_config={
             "Boyu (m)": st.column_config.NumberColumn(

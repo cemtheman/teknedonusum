@@ -263,7 +263,7 @@ def render_grant_program(
     st.dataframe(
         source_df,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
     st.markdown(
@@ -327,7 +327,7 @@ def render_grant_program(
     st.dataframe(
         allocation_df,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
   st.caption(

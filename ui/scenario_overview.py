@@ -16,6 +16,8 @@ def build_scenario_summary(inputs: SimulationInputs):
       "PVGIS ort. özgül üretim": (
           f"{_format_decimal_tr(inputs.average_daily_specific_yield_kwh_per_kwp, 2)} "
           "kWh/kWp-gün"
+          if inputs.average_daily_specific_yield_kwh_per_kwp is not None
+          else "—"
       ),
       "Liman elektriği": f"{_format_decimal_tr(inputs.elec_price, 2)} TL/kWh",
       "Dizel": f"{_format_decimal_tr(inputs.diesel_price, 2)} TL/L",
@@ -90,7 +92,8 @@ def render_scenario_overview(inputs: SimulationInputs):
         width="stretch",
         height=225,
     )
-    st.caption(
+    source = st.empty()
+    source.caption(
         f"{inputs.latitude:.4f}, {inputs.longitude:.4f} · "
         f"Solar kaynak: {inputs.solar_resource_source}"
     )
@@ -105,7 +108,10 @@ def render_scenario_overview(inputs: SimulationInputs):
     for index, (label, value) in enumerate(items):
       target = left if index % 2 == 0 else right
       with target:
-        st.markdown(
+        card = st.empty()
+        if label == "PVGIS ort. özgül üretim":
+          solar_card = card
+        card.markdown(
             _scenario_metric_card(label, value),
             unsafe_allow_html=True,
         )
@@ -117,3 +123,16 @@ def render_scenario_overview(inputs: SimulationInputs):
     )
 
   st.divider()
+
+  def refresh_solar():
+    source.caption(
+        f"{inputs.latitude:.4f}, {inputs.longitude:.4f} · "
+        f"Solar kaynak: {inputs.solar_resource_source}"
+    )
+    label = "PVGIS ort. özgül üretim"
+    solar_card.markdown(
+        _scenario_metric_card(label, build_scenario_summary(inputs)[label]),
+        unsafe_allow_html=True,
+    )
+
+  return refresh_solar

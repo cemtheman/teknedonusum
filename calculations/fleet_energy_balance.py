@@ -72,7 +72,7 @@ def _build_hourly_fleet_energy_balance(vessel_specs, counts, cruise_speed, daily
     old_diesel_lph = _diesel_baseline_lph(spec, cruise_speed)
     old_co2_tonnes = (
         spec["merged"] * old_diesel_lph * sizing.operating_hours_per_day
-        * season_days * 2.68
+        * operating_days * 2.68
     ) / 1000.0
     normalized_shore_kwh = energy.normalized_shore_energy_kwh
     new_co2_tonnes = (normalized_shore_kwh * 0.44) / 1000.0

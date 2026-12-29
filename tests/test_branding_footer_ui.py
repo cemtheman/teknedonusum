@@ -101,3 +101,8 @@ def test_supporter_strip_does_not_stack_on_mobile():
   assert "flex-wrap:nowrap" in SOURCE
   assert "@media (max-width:768px)" in SOURCE
   assert "overflow-x:auto" in SOURCE
+
+def test_active_turkish_surfaces_use_only_turkish_tagline():
+  rendered = SOURCE.split("def render_sidebar_brand(", 1)[1]
+  assert "{BRAND_TAGLINE_EN}" not in rendered
+  assert "SESSİZ AKIM — {BRAND_TAGLINE}" in rendered

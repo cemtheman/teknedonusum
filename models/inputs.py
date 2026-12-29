@@ -24,8 +24,8 @@ class SimulationInputs:
   season_start: date
   season_end: date
   season_days: int
-  average_daily_specific_yield_kwh_per_kwp: float
-  season_specific_yield_kwh_per_kwp: float
+  average_daily_specific_yield_kwh_per_kwp: float | None
+  season_specific_yield_kwh_per_kwp: float | None
   solar_resource_source: str
   # Transitional compatibility only; primary UI no longer exposes it.
   sun_hours: float | None = None

@@ -132,6 +132,14 @@ def test_market_service_failure_returns_static_fallback(
 
 def test_runtime_dependencies_cover_imported_third_party_packages():
   requirements = Path("requirements.txt").read_text(encoding="utf-8").splitlines()
-  package_names = {line.split(">=", 1)[0] for line in requirements}
+  from packaging.requirements import Requirement
 
-  assert {"streamlit", "pandas", "openpyxl"} <= package_names
+  packages = [Requirement(line) for line in requirements if line.strip() and not line.startswith("#")]
+  for package in packages:
+    pin, = package.specifier
+    assert pin.operator == "==" and "*" not in pin.version
+
+  package_names = {package.name for package in packages}
+  assert "pytest" not in package_names
+
+  assert {"streamlit", "pandas", "openpyxl", "numpy", "pyarrow", "altair"} <= package_names

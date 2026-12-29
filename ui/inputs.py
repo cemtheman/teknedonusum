@@ -32,6 +32,22 @@ from ui.formatting import format_integer_tr
 from ui.branding import render_sidebar_brand
 
 
+def _reset_inventory_plan():
+  """A replacement workbook needs independent user approval."""
+  st.session_state["inventory_plan_active"] = False
+  st.session_state["fleet_inventory_plan_active"] = False
+
+
+@st.cache_data(scope="session", max_entries=1, show_spinner=False)
+def _inventory_analysis(data: bytes, target_shares):
+  return load_and_analyze_inventory_excel(data, target_shares=target_shares)
+
+
+@st.cache_data(scope="session", max_entries=1, show_spinner=False)
+def _journey_periods(data: bytes):
+  return load_phase1_mockup_journey_demand_excel(data)
+
+
 def _render_cost_input(label, value):
   displayed_value = st.text_input(label, value=format_integer_tr(value))
   if not isinstance(displayed_value, str):
@@ -55,7 +71,15 @@ def _render_cost_input(label, value):
   return parsed_value
 
 
-def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
+def _market_default(key, value):
+  # Follow changes from the source only while the user has kept its default.
+  previous = key + "_default"
+  if key not in st.session_state or st.session_state[key] == st.session_state.get(previous):
+    st.session_state[key] = float(value)
+  st.session_state[previous] = float(value)
+
+
+def render_sidebar(live_eur=None, eur_is_live=None, live_diesel=None, diesel_is_live=None):
   with st.sidebar:
     render_sidebar_brand()
     st.divider()
@@ -124,6 +148,7 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
           "Tekne Listesi (.xlsx)",
           type=["xlsx"],
           key="fleet_inventory_excel",
+          on_change=_reset_inventory_plan,
       )
 
       inventory_plan_active = False
@@ -228,8 +253,8 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
 
         else:
           try:
-            inventory_analysis = load_and_analyze_inventory_excel(
-                inventory_file,
+            inventory_analysis = _inventory_analysis(
+                inventory_file.getvalue(),
                 target_shares={
                     "v1": target_v1_percent / 100.0,
                     "v2": target_v2_percent / 100.0,
@@ -351,7 +376,6 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
 
             inventory_plan_active = st.checkbox(
                 "Envanter planını aktif senaryo olarak kullan",
-                value=False,
                 disabled=not activation_allowed,
                 help=(
                     "Kooperatif üyesi Faz 1 filosu Tip 1/2/3, "
@@ -421,9 +445,7 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
       else:
         try:
           journey_demand_periods = (
-              load_phase1_mockup_journey_demand_excel(
-                  journey_demand_file
-              )
+              _journey_periods(journey_demand_file.getvalue())
           )
           journey_demand_summaries = (
               summarize_phase1_journey_demand(
@@ -510,23 +532,37 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
           "Canlı kaynağa erişilemezse tanımlı yedek değer kullanılır."
       )
 
+      if live_eur is None:
+        from services.market_data import fetch_tcmb_eur, fetch_aytemiz_diesel
+        live_eur, eur_is_live = fetch_tcmb_eur()
+        live_diesel, diesel_is_live = fetch_aytemiz_diesel()
+      _market_default("market_eur", live_eur)
+      _market_default("market_diesel", live_diesel)
       eur_rate = st.number_input(
-          f"EUR / TRY Kuru {'🟢 Canlı TCMB' if eur_is_live else '🟡 Yedek değer'}",
+          f"EUR / TRY Kuru {'TCMB · en çok 5 dk önbellek' if eur_is_live else '🟡 Yedek değer'}",
           min_value=30.0,
           max_value=120.0,
-          value=float(live_eur),
+          key="market_eur",
           step=0.1,
       )
 
       diesel_price = st.number_input(
           "Dizel Yakıt Fiyatı TL/L "
-          f"{'🟢 Canlı Aytemiz' if diesel_is_live else '🟡 Yedek değer'}",
+          f"{'Aytemiz · en çok 5 dk önbellek' if diesel_is_live else '🟡 Yedek değer'}",
           min_value=30.0,
           max_value=180.0,
-          value=float(live_diesel),
+          key="market_diesel",
           step=0.1,
       )
 
+      sources = [
+          (name, "manuel" if actual != quote else "kaynak (≤5 dk)" if ok else "yedek")
+          for name, actual, quote, ok in [
+              ("TCMB", eur_rate, live_eur, eur_is_live),
+              ("Aytemiz", diesel_price, live_diesel, diesel_is_live),
+          ]
+      ]
+      st.session_state["market_sources"] = sources
       elec_price = st.number_input(
           "Liman Şebeke Elektrik Fiyatı (TL/kWh)",
           min_value=3.0,
@@ -558,7 +594,7 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
 
       if st.button(
           "Lokasyonu Çözümle",
-          use_container_width=True,
+          width="stretch",
       ):
         try:
           (
@@ -654,29 +690,6 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
           f"{operating_days}/{season_days} gün"
       )
 
-      try:
-        solar_resource = build_season_solar_resource(
-            location_name,
-            latitude,
-            longitude,
-            season_start,
-            season_end,
-        )
-
-      except Exception as exc:
-        st.error(
-            "PVGIS solar kaynağı alınamadı. Lokasyon/koordinatları ve internet "
-            f"bağlantısını kontrol edin. Ayrıntı: {exc}"
-        )
-        st.stop()
-
-      st.caption(
-          f"PVGIS sezonu: {solar_resource.season_days} gün · "
-          f"ortalama özgül PV üretimi "
-          f"{solar_resource.average_daily_specific_yield_kwh_per_kwp:.2f} "
-          "kWh/kWp-gün"
-      )
-
     with st.expander("🎯 Hibe Programı Bütçeleri", expanded=False):
       st.caption(
           "Dört ana kaynağın ilk yıl için programa ayrılabilecek toplam hibe "
@@ -730,22 +743,28 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
       operating_days=operating_days,
       daily_miles=daily_miles,
       cruise_speed=cruise_speed,
-      location_name=solar_resource.location_name,
-      latitude=solar_resource.latitude,
-      longitude=solar_resource.longitude,
-      season_start=solar_resource.season_start,
-      season_end=solar_resource.season_end,
-      season_days=solar_resource.season_days,
-      average_daily_specific_yield_kwh_per_kwp=(
-          solar_resource.average_daily_specific_yield_kwh_per_kwp
-      ),
-      season_specific_yield_kwh_per_kwp=(
-          solar_resource.season_specific_yield_kwh_per_kwp
-      ),
-      solar_resource_source=solar_resource.source,
+      location_name=location_name,
+      latitude=latitude,
+      longitude=longitude,
+      season_start=season_start,
+      season_end=season_end,
+      season_days=season_days,
+      average_daily_specific_yield_kwh_per_kwp=None,
+      season_specific_yield_kwh_per_kwp=None,
+      solar_resource_source="PVGIS bekleniyor",
       sun_hours=None,
       grant_budget_ministry_tl=grant_budget_ministry_tl,
       grant_budget_geka_tl=grant_budget_geka_tl,
       grant_budget_yikob_tl=grant_budget_yikob_tl,
       grant_budget_zero_waste_tl=grant_budget_zero_waste_tl,
   )
+
+
+def load_season_resource(inputs):
+  resource = build_season_solar_resource(
+      inputs.location_name, inputs.latitude, inputs.longitude,
+      inputs.season_start, inputs.season_end,
+  )
+  inputs.average_daily_specific_yield_kwh_per_kwp = resource.average_daily_specific_yield_kwh_per_kwp
+  inputs.season_specific_yield_kwh_per_kwp = resource.season_specific_yield_kwh_per_kwp
+  inputs.solar_resource_source = resource.source

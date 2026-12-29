@@ -168,7 +168,7 @@ def render_journey_demand_dashboard(periods, summaries):
   st.divider()
   st.subheader("🧭 Dönemsel Yolculuk Talebi")
   st.caption(
-    "Yüklenen Excel, rota ve dönem bazında doğrulandı. "
+    "Excel dosyasının rota ve dönem tutarlılığı kontrol edildi. "
     "Gösterilen değerler yolcu talebi özetidir."
   )
 
@@ -178,6 +178,12 @@ def render_journey_demand_dashboard(periods, summaries):
     for period in periods
     if period.route_id == summary.route_id
   )
+
+  if any(p.verification_status == VerificationStatus.SYNTHETIC for p in selected_periods):
+    st.info("Bu rota sentetik yolculuk verisi içeriyor. Saha doğrulaması gereklidir.")
+  elif any(p.verification_status == VerificationStatus.REQUIRES_FIELD_VERIFICATION
+           for p in selected_periods):
+    st.info("Saha doğrulaması gerekli. Talep değerlerini kesin kayıt olarak kullanmayın.")
 
   st.markdown(f"**{summary.route_name}**")
 
@@ -247,7 +253,8 @@ def render_journey_demand_dashboard(periods, summaries):
   )
   st.bar_chart(
     chart_data.set_index("Dönem"),
-    use_container_width=True,
+    sort=False,
+    width="stretch",
   )
 
   with st.expander("Dönem kayıtları", expanded=False):
@@ -257,7 +264,7 @@ def render_journey_demand_dashboard(periods, summaries):
     st.dataframe(
       table,
       hide_index=True,
-      use_container_width=True,
+      width="stretch",
       column_config={
         "Başlangıç": st.column_config.DateColumn(
           format="DD.MM.YYYY"

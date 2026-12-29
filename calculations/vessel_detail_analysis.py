@@ -84,6 +84,7 @@ def build_vessel_detail_analysis(
         daily_miles=inputs.daily_miles,
         season_start=inputs.season_start,
         season_end=inputs.season_end,
+        operating_days=inputs.operating_days,
         typical_hourly_specific_pv=typical_hourly_specific_pv,
         sizing_calculator=sizing_calculator,
     )

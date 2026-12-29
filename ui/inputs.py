@@ -71,7 +71,15 @@ def _render_cost_input(label, value):
   return parsed_value
 
 
-def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
+def _market_default(key, value):
+  # Follow changes from the source only while the user has kept its default.
+  previous = key + "_default"
+  if key not in st.session_state or st.session_state[key] == st.session_state.get(previous):
+    st.session_state[key] = float(value)
+  st.session_state[previous] = float(value)
+
+
+def render_sidebar(live_eur=None, eur_is_live=None, live_diesel=None, diesel_is_live=None):
   with st.sidebar:
     render_sidebar_brand()
     st.divider()
@@ -524,23 +532,37 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
           "Canlı kaynağa erişilemezse tanımlı yedek değer kullanılır."
       )
 
+      if live_eur is None:
+        from services.market_data import fetch_tcmb_eur, fetch_aytemiz_diesel
+        live_eur, eur_is_live = fetch_tcmb_eur()
+        live_diesel, diesel_is_live = fetch_aytemiz_diesel()
+      _market_default("market_eur", live_eur)
+      _market_default("market_diesel", live_diesel)
       eur_rate = st.number_input(
-          f"EUR / TRY Kuru {'🟢 Canlı TCMB' if eur_is_live else '🟡 Yedek değer'}",
+          f"EUR / TRY Kuru {'TCMB · en çok 5 dk önbellek' if eur_is_live else '🟡 Yedek değer'}",
           min_value=30.0,
           max_value=120.0,
-          value=float(live_eur),
+          key="market_eur",
           step=0.1,
       )
 
       diesel_price = st.number_input(
           "Dizel Yakıt Fiyatı TL/L "
-          f"{'🟢 Canlı Aytemiz' if diesel_is_live else '🟡 Yedek değer'}",
+          f"{'Aytemiz · en çok 5 dk önbellek' if diesel_is_live else '🟡 Yedek değer'}",
           min_value=30.0,
           max_value=180.0,
-          value=float(live_diesel),
+          key="market_diesel",
           step=0.1,
       )
 
+      sources = [
+          (name, "manuel" if actual != quote else "kaynak (≤5 dk)" if ok else "yedek")
+          for name, actual, quote, ok in [
+              ("TCMB", eur_rate, live_eur, eur_is_live),
+              ("Aytemiz", diesel_price, live_diesel, diesel_is_live),
+          ]
+      ]
+      st.session_state["market_sources"] = sources
       elec_price = st.number_input(
           "Liman Şebeke Elektrik Fiyatı (TL/kWh)",
           min_value=3.0,

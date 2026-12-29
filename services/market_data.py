@@ -7,7 +7,7 @@ import streamlit as st
 
 # Helper function to fetch TCMB EUR Rate online
 @st.cache_data(
-    ttl=3600,
+    ttl=300,
     show_spinner="Güncel kur verisi alınıyor...",
 )
 def fetch_tcmb_eur():
@@ -23,7 +23,9 @@ def fetch_tcmb_eur():
       if currency.attrib.get("CurrencyCode") == "EUR":
         forex_selling = currency.find("ForexSelling").text
         if forex_selling:
-          return float(forex_selling), True
+          rate = float(forex_selling)
+          if 30 <= rate <= 120:
+            return rate, True
   except Exception:
     pass
   return 55.50, False  # Fallback varsayılan değer
@@ -31,7 +33,7 @@ def fetch_tcmb_eur():
 
 # Helper function to fetch Aytemiz Mugla / Ortaca Diesel price online
 @st.cache_data(
-    ttl=3600,
+    ttl=300,
     show_spinner="Güncel yakıt fiyatı alınıyor...",
 )
 def fetch_aytemiz_diesel():
@@ -48,15 +50,19 @@ def fetch_aytemiz_diesel():
     with urllib.request.urlopen(req, timeout=8) as response:
       html = response.read().decode("utf-8")
 
-    if "ORTACA" in html.upper():
-      part = html.upper().split("ORTACA")[1][:500]
-      matches = re.findall(r"(\d{2}[\.,]\d{2})", part)
-
-      if len(matches) >= 2:
-        diesel_price = float(matches[1].replace(",", "."))
-        return diesel_price, True
-      elif len(matches) == 1:
-        return float(matches[0].replace(",", ".")), True
+    # Aytemiz omits closing tags. Match the named column within one row.
+    header, body = re.split(r"<tbody\b[^>]*>", html, maxsplit=1, flags=re.I)
+    headers = re.split(r"<th\b[^>]*>", header.rsplit("<thead", 1)[-1], flags=re.I)[1:]
+    index = next(i for i, name in enumerate(headers)
+                 if "Motorin (Aytemiz Dizel)" in name and "TL/lt" in name)
+    for row in re.split(r"<tr\b[^>]*>", body, flags=re.I)[1:]:
+      cells = [re.sub(r"<[^>]*>", "", cell).strip()
+               for cell in re.split(r"<td\b[^>]*>", row, flags=re.I)[1:]]
+      if cells and cells[0].upper() == "ORTACA":
+        price = float(cells[index].replace(",", "."))
+        if 30 <= price <= 180:
+          return price, True
+        break
   except Exception:
     pass
 

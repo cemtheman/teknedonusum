@@ -8,7 +8,6 @@ from config.operational_profile import (
     PVGIS_HOURLY_START_YEAR,
 )
 from config.vessel_factory import build_vessel_specs
-from services.market_data import fetch_aytemiz_diesel, fetch_tcmb_eur
 from services.solar_hourly import (
     build_typical_hourly_profile,
     fetch_pvgis_hourly_specific_pv,
@@ -37,20 +36,17 @@ def main():
 
   status = st.empty()
   status.info("Senaryo hazırlanıyor · TCMB ve Aytemiz fiyatları kontrol ediliyor.")
-  live_eur, eur_is_live = fetch_tcmb_eur()
-  live_diesel, diesel_is_live = fetch_aytemiz_diesel()
-
-  inputs = render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live)
-
-  # Render local main-pane content before the remote PVGIS request.
+  inputs = render_sidebar()
   status.empty()
-  missing = [name for name, ok in (("TCMB", eur_is_live), ("Aytemiz", diesel_is_live)) if not ok]
+  sources = st.session_state["market_sources"]
+  missing = [name for name, origin in sources if origin == "yedek"]
   if missing:
     st.warning(
         f"{', '.join(missing)} için doğrulanmamış yedek fiyat kullanılıyor. "
         "Maliyetleri yorumlamadan önce piyasa girdilerini kontrol edin."
     )
   refresh_solar = render_scenario_overview(inputs)
+  st.caption(" · ".join(f"{name} — {origin}" for name, origin in sources))
   render_journey_demand_dashboard(
       st.session_state.get("journey_demand_periods"),
       st.session_state.get("journey_demand_summaries"),

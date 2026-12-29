@@ -181,6 +181,9 @@ def render_journey_demand_dashboard(periods, summaries):
 
   if any(p.verification_status == VerificationStatus.SYNTHETIC for p in selected_periods):
     st.info("Bu rota sentetik yolculuk verisi içeriyor. Saha doğrulaması gereklidir.")
+  elif any(p.verification_status == VerificationStatus.REQUIRES_FIELD_VERIFICATION
+           for p in selected_periods):
+    st.info("Saha doğrulaması gerekli. Talep değerlerini kesin kayıt olarak kullanmayın.")
 
   st.markdown(f"**{summary.route_name}**")
 
@@ -250,6 +253,7 @@ def render_journey_demand_dashboard(periods, summaries):
   )
   st.bar_chart(
     chart_data.set_index("Dönem"),
+    sort=False,
     width="stretch",
   )
 

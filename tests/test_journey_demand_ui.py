@@ -235,3 +235,19 @@ def test_dashboard_uses_validated_summary_contract():
   assert summary.total_round_trip_passenger_demand == 9000
   assert summary.total_passenger_leg_demand == 18000
   assert summary.total_service_days == 20
+
+
+def test_chart_keeps_calendar_order_and_discloses_unverified_periods():
+  from unittest.mock import patch
+  from ui import journey_demand_dashboard as dashboard
+
+  periods = (_period(8, period_label="Ağustos"), _period(4, period_label="Nisan"))
+  with patch.object(dashboard, "st") as st:
+    st.columns.side_effect = lambda n: [st.container() for _ in range(n)]
+    dashboard.render_journey_demand_dashboard(
+      periods, summarize_phase1_journey_demand(periods)
+    )
+    chart = st.bar_chart.call_args
+    assert list(chart.args[0].index) == ["Nisan", "Ağustos"]
+    assert chart.kwargs.get("sort") is False
+    assert any("Saha doğrulaması" in call.args[0] for call in st.info.call_args_list)

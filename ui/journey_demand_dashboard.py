@@ -168,7 +168,7 @@ def render_journey_demand_dashboard(periods, summaries):
   st.divider()
   st.subheader("🧭 Dönemsel Yolculuk Talebi")
   st.caption(
-    "Yüklenen Excel, rota ve dönem bazında doğrulandı. "
+    "Excel dosyasının rota ve dönem tutarlılığı kontrol edildi. "
     "Gösterilen değerler yolcu talebi özetidir."
   )
 
@@ -178,6 +178,9 @@ def render_journey_demand_dashboard(periods, summaries):
     for period in periods
     if period.route_id == summary.route_id
   )
+
+  if any(p.verification_status == VerificationStatus.SYNTHETIC for p in selected_periods):
+    st.info("Bu rota sentetik yolculuk verisi içeriyor. Saha doğrulaması gereklidir.")
 
   st.markdown(f"**{summary.route_name}**")
 

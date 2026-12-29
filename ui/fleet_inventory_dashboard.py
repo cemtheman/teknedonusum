@@ -417,6 +417,9 @@ def render_fleet_inventory_dashboard(
       "📊 Envanter Dönüşüm Analizi"
   )
 
+  if analysis.data_quality and "mockup" in analysis.data_quality.sheet_name.casefold():
+    st.info("Sentetik tekne envanteri · Bu liste gerçek idari kayıt değildir.")
+
   total_inventory = len(
       analysis.recommendations
   )

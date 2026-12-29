@@ -65,3 +65,47 @@ def test_pvgis_cache_does_not_mix_coordinates_or_cache_html():
       assert network.call_count == 3
   finally:
     fetch.clear()
+
+
+def test_complete_hourly_profile_and_rerun():
+  from datetime import datetime, timedelta
+  from io import BytesIO
+  import json
+  from services import solar_hourly, solar_resource
+
+  def reply(request, timeout):
+    if "seriescalc" in request.full_url:
+      start = datetime(2020, 1, 1)
+      outputs = {"hourly": [
+          {"time": (start + timedelta(hours=h)).strftime("%Y%m%d:%H%M"),
+           "P": 500 if 8 <= h % 24 < 16 else 0}
+          for h in range(35064)
+      ]}
+    else:
+      outputs = {"monthly": {"fixed": [
+          {"month": m, "E_d": 4} for m in range(1, 13)
+      ]}}
+    return BytesIO(json.dumps({"outputs": outputs}).encode())
+
+  def clear():
+    solar_hourly.fetch_pvgis_hourly_specific_pv.clear()
+    solar_resource.fetch_pvgis_monthly_specific_yield.clear()
+
+  clear()
+  try:
+    with (
+        patch("services.market_data.fetch_tcmb_eur", return_value=(55.5, True)),
+        patch("services.market_data.fetch_aytemiz_diesel", return_value=(81.81, True)),
+        patch.object(solar_resource, "urlopen", side_effect=reply) as monthly,
+        patch.object(solar_hourly, "urlopen", side_effect=reply) as hourly,
+    ):
+      app = AppTest.from_file("../app.py").run(timeout=30)
+      assert not app.exception and not app.error
+      assert any("saatlik profil · canlı" in x.value for x in app.caption)
+      app.number_input(key="market_eur").set_value(61.0).run(timeout=30)
+      assert not app.exception and not app.error
+      assert any("saatlik profil · önbellek" in x.value for x in app.caption)
+      assert any("TCMB — manuel" in x.value for x in app.caption)
+      assert monthly.call_count == hourly.call_count == 1
+  finally:
+    clear()

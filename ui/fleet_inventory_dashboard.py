@@ -487,12 +487,10 @@ def render_fleet_inventory_dashboard(
       allocation
   )
 
-  _render_financing(
-      allocation,
-      vessel_specs,
-      inputs,
-      fleet,
-  )
+  if fleet is not None:
+    _render_financing(allocation, vessel_specs, inputs, fleet)
+  else:
+    st.caption("Filo hesabı hazır olmadığı için finansman gösterilmiyor.")
 
   with st.expander(
       "Kooperatif bazlı filo ayrıntısı",

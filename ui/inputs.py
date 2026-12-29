@@ -572,7 +572,7 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
 
       if st.button(
           "Lokasyonu Çözümle",
-          use_container_width=True,
+          width="stretch",
       ):
         try:
           (
@@ -668,29 +668,6 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
           f"{operating_days}/{season_days} gün"
       )
 
-      try:
-        solar_resource = build_season_solar_resource(
-            location_name,
-            latitude,
-            longitude,
-            season_start,
-            season_end,
-        )
-
-      except Exception as exc:
-        st.error(
-            "PVGIS solar kaynağı alınamadı. Lokasyon/koordinatları ve internet "
-            f"bağlantısını kontrol edin. Ayrıntı: {exc}"
-        )
-        st.stop()
-
-      st.caption(
-          f"PVGIS sezonu: {solar_resource.season_days} gün · "
-          f"ortalama özgül PV üretimi "
-          f"{solar_resource.average_daily_specific_yield_kwh_per_kwp:.2f} "
-          "kWh/kWp-gün"
-      )
-
     with st.expander("🎯 Hibe Programı Bütçeleri", expanded=False):
       st.caption(
           "Dört ana kaynağın ilk yıl için programa ayrılabilecek toplam hibe "
@@ -744,22 +721,28 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
       operating_days=operating_days,
       daily_miles=daily_miles,
       cruise_speed=cruise_speed,
-      location_name=solar_resource.location_name,
-      latitude=solar_resource.latitude,
-      longitude=solar_resource.longitude,
-      season_start=solar_resource.season_start,
-      season_end=solar_resource.season_end,
-      season_days=solar_resource.season_days,
-      average_daily_specific_yield_kwh_per_kwp=(
-          solar_resource.average_daily_specific_yield_kwh_per_kwp
-      ),
-      season_specific_yield_kwh_per_kwp=(
-          solar_resource.season_specific_yield_kwh_per_kwp
-      ),
-      solar_resource_source=solar_resource.source,
+      location_name=location_name,
+      latitude=latitude,
+      longitude=longitude,
+      season_start=season_start,
+      season_end=season_end,
+      season_days=season_days,
+      average_daily_specific_yield_kwh_per_kwp=None,
+      season_specific_yield_kwh_per_kwp=None,
+      solar_resource_source="PVGIS bekleniyor",
       sun_hours=None,
       grant_budget_ministry_tl=grant_budget_ministry_tl,
       grant_budget_geka_tl=grant_budget_geka_tl,
       grant_budget_yikob_tl=grant_budget_yikob_tl,
       grant_budget_zero_waste_tl=grant_budget_zero_waste_tl,
   )
+
+
+def load_season_resource(inputs):
+  resource = build_season_solar_resource(
+      inputs.location_name, inputs.latitude, inputs.longitude,
+      inputs.season_start, inputs.season_end,
+  )
+  inputs.average_daily_specific_yield_kwh_per_kwp = resource.average_daily_specific_yield_kwh_per_kwp
+  inputs.season_specific_yield_kwh_per_kwp = resource.season_specific_yield_kwh_per_kwp
+  inputs.solar_resource_source = resource.source

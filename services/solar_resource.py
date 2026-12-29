@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 import json
+from math import isfinite
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -29,13 +30,18 @@ def parse_monthly_specific_yield(payload):
   except (KeyError, TypeError) as exc:
     raise ValueError("PVGIS monthly fixed output is missing") from exc
 
+  if not isinstance(rows, list):
+    raise ValueError("Invalid monthly schema")
   monthly = {}
   for row in rows:
     try:
       month = int(row["month"])
       daily_yield = float(row["E_d"])
-    except (KeyError, TypeError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
       raise ValueError("PVGIS monthly row is invalid") from exc
+    if (month in monthly or isinstance(row["E_d"], bool)
+        or not isfinite(daily_yield) or str(row["month"]) != str(month)):
+      raise ValueError("Invalid or duplicate PVGIS month")
     if not 1 <= month <= 12 or daily_yield <= 0:
       raise ValueError("PVGIS monthly yield must be positive")
     monthly[month] = daily_yield
@@ -47,9 +53,10 @@ def parse_monthly_specific_yield(payload):
 
 @st.cache_data(
     ttl=86400,
+    max_entries=8,
     show_spinner="Güneş enerjisi verisi alınıyor...",
 )
-def fetch_pvgis_monthly_specific_yield(latitude, longitude):
+def fetch_pvgis_monthly_specific_yield(latitude, longitude, _trace=None):
   """Fetch average monthly specific PV yield for a horizontal 1 kWp system."""
   params = {
       "lat": float(latitude),
@@ -66,8 +73,13 @@ def fetch_pvgis_monthly_specific_yield(latitude, longitude):
   url = f"{PVGIS_BASE_URL}?{urlencode(params)}"
   request = Request(url, headers={"User-Agent": "Sessiz-Akim/0.2"})
 
+  if _trace is not None:
+    _trace.append("canlı")
   with urlopen(request, timeout=10) as response:
-    payload = json.loads(response.read().decode("utf-8"))
+    raw = response.read()
+    if raw.lstrip().startswith(b"<"):
+      raise ValueError("PVGIS returned HTML instead of JSON")
+    payload = json.loads(raw)
 
   return parse_monthly_specific_yield(payload)
 
@@ -87,8 +99,9 @@ def build_season_solar_resource(
   if season_end < season_start:
     raise ValueError("season_end must not be before season_start")
 
+  trace = []
   monthly = (
-      fetch_pvgis_monthly_specific_yield(latitude, longitude)
+      fetch_pvgis_monthly_specific_yield(latitude, longitude, _trace=trace)
       if monthly_specific_yield is None
       else monthly_specific_yield
   )
@@ -106,6 +119,9 @@ def build_season_solar_resource(
     season_days += 1
     current += timedelta(days=1)
 
+  origin = "sağlanan veri" if monthly_specific_yield is not None else (
+      "canlı" if trace else "önbellek"
+  )
   return SeasonSolarResource(
       location_name=str(location_name).strip(),
       latitude=float(latitude),
@@ -119,6 +135,6 @@ def build_season_solar_resource(
       season_specific_yield_kwh_per_kwp=total_specific_yield,
       source=(
           f"PVGIS {PVGIS_API_VERSION} · {PVGIS_PV_TECH_CHOICE} · "
-          f"%{PVGIS_SYSTEM_LOSS_PERCENT:.0f} sistem kaybı · yatay panel"
+          f"%{PVGIS_SYSTEM_LOSS_PERCENT:.0f} sistem kaybı · yatay panel · {origin}"
       ),
   )

@@ -216,7 +216,7 @@ Ana ekranda senaryo/lokasyon özeti, envanter dönüşüm analizi, filo kompozis
 
 ### Gereksinimler
 
-- Python
+- Python 3.14.11 (üretim referansı) veya 3.12.14 (karşılaştırmalı CI)
 - `pip`
 - canlı piyasa, lokasyon ve PVGIS verileri için internet bağlantısı
 
@@ -241,7 +241,8 @@ Windows PowerShell:
 Bağımlılıklar:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
 Uygulamayı başlatın:
@@ -257,12 +258,36 @@ streamlit run app.py
 Tam test paketi:
 
 ```bash
-pytest -q
+python -m pip install -r requirements-dev.txt
+python -m pip check
+python -m pytest -q
 ```
 
 Kod tabanı teknik hesap, enerji muhasebesi, hibe tahsisi, UI sözleşmeleri, fallback davranışları ve Excel envanteri için regresyon testleri içerir. README sabit test sayısı belirtmez; test sayısı ürün geliştikçe değişebilir.
 
 ---
+
+## Bağımlılıklar ve Streamlit Community Cloud
+
+`requirements.txt` üretim bağımlılıklarını alt bağımlılıklarıyla birlikte sabitler.
+`requirements-dev.txt` bu listeye test araçlarını ekler. Sürüm güncellemelerini
+ayrı bir dalda yapın. Her iki Python sürümünde temiz ortam kurup yukarıdaki
+kontrolleri çalıştırın. Excel aktarımını, kesinti davranışını ve tarayıcıda
+uygulamanın açılışını doğruladıktan sonra sürüm farklarını inceleyin.
+
+Bildirilen Python 3.14.11 için Cloud sürüm değişikliği gerekmiyor. Community
+Cloud'da Python alt sürümü seçilir, yama sürümü platforma bağlıdır. Her yayın
+sonrası başlangıç loglarında Python ve paket sürümlerini kontrol edin.
+Yama sürümü değişirse CI matrisinde bu sürümü de sınayın.
+
+Python alt sürümü değişecekse önce ayrı bir deneme uygulamasında hedef dalı
+ve `app.py` dosyasını seçin. Advanced settings altında hedef Python sürümünü
+seçip aynı kabul testlerini tekrarlayın. Canlı uygulamayı değiştirmeden
+ayarları, erişim izinlerini, URL'yi ve son çalışan commit'i kaydedin.
+Gizli değerleri yalnız güvenli bir depoda saklayın. Yeniden oluşturma
+gerekiyorsa kesinti ve URL kaybı riskini değerlendirin. Açık yayın onayı
+sonrasında yeni yapılandırmayı uygulayın. Kontroller başarısız olursa
+önceki Python sürümü ve son çalışan kod ile geri dönün.
 
 ## Repository hijyeni
 

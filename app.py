@@ -31,7 +31,7 @@ def main():
       page_title="Sessiz Akım",
       page_icon=str(FAVICON_PATH),
       layout="wide",
-      initial_sidebar_state="expanded",
+      initial_sidebar_state="auto",
   )
 
   status = st.empty()

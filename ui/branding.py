@@ -200,22 +200,6 @@ def render_sidebar_brand():
         color:#4B5563;
       }
 
-      .sidebar-brand-name-en {
-        margin-top:10px;
-        font-size:0.70rem;
-        font-weight:650;
-        line-height:1.3;
-        letter-spacing:0.14em;
-        color:#2E7D57;
-      }
-
-      .sidebar-brand-tagline-en {
-        margin-top:5px;
-        font-size:0.66rem;
-        line-height:1.3;
-        color:#6B7280;
-      }
-
       @media (max-width: 768px) {
         html,
         body,
@@ -248,20 +232,13 @@ def render_sidebar_brand():
         />
 
         <div class="sidebar-brand-name">
-          {BRAND_NAME}
+          SESSİZ AKIM
         </div>
 
         <div class="sidebar-brand-tagline">
           {BRAND_TAGLINE}
         </div>
 
-        <div class="sidebar-brand-name-en">
-          QUIET CURRENT
-        </div>
-
-        <div class="sidebar-brand-tagline-en">
-          {BRAND_TAGLINE_EN}
-        </div>
       </div>
       """,
       unsafe_allow_html=True,
@@ -359,7 +336,7 @@ def render_brand_footer():
           line-height:1.4;
       ">
         <span>
-          {BRAND_NAME} · {BRAND_TAGLINE} ·
+          SESSİZ AKIM — {BRAND_TAGLINE} ·
           Tüm sonuçlar ön teknik değerlendirme niteliğindedir.
         </span>
 
@@ -373,19 +350,6 @@ def render_brand_footer():
               flex:0 0 auto;
           "
         />
-      </div>
-      """,
-      unsafe_allow_html=True,
-  )
-
-  st.markdown(
-      f"""
-      <div style="
-          margin-top:5px;
-          color:#9CA3AF;
-          font-size:0.72rem;
-      ">
-        {BRAND_NAME_EN} · {BRAND_TAGLINE_EN}
       </div>
       """,
       unsafe_allow_html=True,

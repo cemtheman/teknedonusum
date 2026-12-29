@@ -2,7 +2,6 @@
 
 from unittest.mock import patch
 
-import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from tests.test_fleet_inventory_analysis import _excel_bytes
@@ -20,8 +19,6 @@ def _inventory(membership):
 def test_excel_upload_replacement():
     journey = _workbook_bytes([_row()]).getvalue()
     with (
-        patch.object(inputs, "build_season_solar_resource",
-                     side_effect=lambda *args, **kwargs: st.stop()),
         patch.object(inputs, "load_and_analyze_inventory_excel",
                      wraps=inputs.load_and_analyze_inventory_excel) as parse,
     ):

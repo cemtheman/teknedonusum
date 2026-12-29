@@ -247,7 +247,7 @@ def render_journey_demand_dashboard(periods, summaries):
   )
   st.bar_chart(
     chart_data.set_index("Dönem"),
-    use_container_width=True,
+    width="stretch",
   )
 
   with st.expander("Dönem kayıtları", expanded=False):
@@ -257,7 +257,7 @@ def render_journey_demand_dashboard(periods, summaries):
     st.dataframe(
       table,
       hide_index=True,
-      use_container_width=True,
+      width="stretch",
       column_config={
         "Başlangıç": st.column_config.DateColumn(
           format="DD.MM.YYYY"

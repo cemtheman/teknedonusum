@@ -32,6 +32,22 @@ from ui.formatting import format_integer_tr
 from ui.branding import render_sidebar_brand
 
 
+def _reset_inventory_plan():
+  """A replacement workbook needs independent user approval."""
+  st.session_state["inventory_plan_active"] = False
+  st.session_state["fleet_inventory_plan_active"] = False
+
+
+@st.cache_data(scope="session", max_entries=1, show_spinner=False)
+def _inventory_analysis(data: bytes, target_shares):
+  return load_and_analyze_inventory_excel(data, target_shares=target_shares)
+
+
+@st.cache_data(scope="session", max_entries=1, show_spinner=False)
+def _journey_periods(data: bytes):
+  return load_phase1_mockup_journey_demand_excel(data)
+
+
 def _render_cost_input(label, value):
   displayed_value = st.text_input(label, value=format_integer_tr(value))
   if not isinstance(displayed_value, str):
@@ -124,6 +140,7 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
           "Tekne Listesi (.xlsx)",
           type=["xlsx"],
           key="fleet_inventory_excel",
+          on_change=_reset_inventory_plan,
       )
 
       inventory_plan_active = False
@@ -228,8 +245,8 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
 
         else:
           try:
-            inventory_analysis = load_and_analyze_inventory_excel(
-                inventory_file,
+            inventory_analysis = _inventory_analysis(
+                inventory_file.getvalue(),
                 target_shares={
                     "v1": target_v1_percent / 100.0,
                     "v2": target_v2_percent / 100.0,
@@ -351,7 +368,6 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
 
             inventory_plan_active = st.checkbox(
                 "Envanter planını aktif senaryo olarak kullan",
-                value=False,
                 disabled=not activation_allowed,
                 help=(
                     "Kooperatif üyesi Faz 1 filosu Tip 1/2/3, "
@@ -421,9 +437,7 @@ def render_sidebar(live_eur, eur_is_live, live_diesel, diesel_is_live):
       else:
         try:
           journey_demand_periods = (
-              load_phase1_mockup_journey_demand_excel(
-                  journey_demand_file
-              )
+              _journey_periods(journey_demand_file.getvalue())
           )
           journey_demand_summaries = (
               summarize_phase1_journey_demand(

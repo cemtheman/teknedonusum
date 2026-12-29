@@ -210,7 +210,7 @@ def _render_cooperative_fleet_breakdown(analysis):
   st.dataframe(
       cooperative_df,
       hide_index=True,
-      use_container_width=True,
+      width="stretch",
   )
 
 
@@ -284,7 +284,7 @@ def _render_target_allocation(allocation):
   st.dataframe(
       pd.DataFrame(rows),
       hide_index=True,
-      use_container_width=True,
+      width="stretch",
   )
 
 
@@ -561,7 +561,7 @@ def render_fleet_inventory_dashboard(
     st.dataframe(
         filtered,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         height=430,
         column_config={
             "Boyu (m)": st.column_config.NumberColumn(

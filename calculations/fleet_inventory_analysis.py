@@ -173,6 +173,7 @@ NON_MEMBER_VALUES = {
 UNKNOWN_VALUES = {
     "",
     "bilinmiyor",
+    "bilinmeyen",
     "bilgi yok",
     "yok",
     "n/a",
@@ -260,7 +261,7 @@ def _normalize_lookup_text(value) -> str:
         if not unicodedata.combining(char)
     )
 
-    text = text.replace("_", " ")
+    text = text.replace("_", " ").replace("ı", "i")
     text = re.sub(r"[^\w\s()/]", " ", text)
     text = " ".join(text.split())
 
@@ -346,7 +347,9 @@ def _normalize_cooperative_status(
     if membership in NON_MEMBER_VALUES:
         return COOPERATIVE_NON_MEMBER
 
-    if membership and membership not in UNKNOWN_VALUES:
+    # Only a blank field permits fallback to a named cooperative.
+    # An explicit unknown marker must never grant member status.
+    if _normalize_text(membership_value):
         return COOPERATIVE_UNKNOWN
 
     if cooperative:
@@ -430,6 +433,7 @@ def discover_inventory_table(source):
             excel_file,
             sheet_name=sheet_name,
             header=None,
+            nrows=50,
         )
 
         scan_limit = min(len(raw), 50)
@@ -480,6 +484,9 @@ def _prepare_inventory_frame(
         reusable_source,
         sheet_name=sheet_name,
         header=header_row,
+        dtype=object,
+        keep_default_na=False,
+        na_values=[""],
     )
 
     column_renames = {}
